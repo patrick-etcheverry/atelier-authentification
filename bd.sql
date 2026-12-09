@@ -1,11 +1,10 @@
--- Réinitialisation de la table utilisateurs pour la version 07
--- Cette version introduit une limitation des tentatives de connexion
--- afin de réduire les risques d'attaques par force brute.
+-- Réinitialisation de la table utilisateurs pour la version 08
+-- Cette version introduit une page d'administration fictive.
 
 -- Suppression de la table existante si elle existe déjà
 DROP TABLE IF EXISTS utilisateurs;
 
--- Création de la table utilisateurs pour la version 07
+-- Création de la table utilisateurs pour la version 08
 CREATE TABLE utilisateurs (
     identifiant INT AUTO_INCREMENT PRIMARY KEY,            -- Identifiant unique de l'utilisateur
     email VARCHAR(255) NOT NULL UNIQUE,                     -- Adresse email unique de l'utilisateur
@@ -15,11 +14,9 @@ CREATE TABLE utilisateurs (
     statut_compte ENUM('actif', 'desactive') DEFAULT 'actif' -- Statut du compte
 );
 
--- Historique des modifications pour la version 07 :
--- - Ajout du champ tentatives_echouees pour comptabiliser les échecs de connexion.
--- - Ajout du champ date_dernier_echec_connexion pour mémoriser la date et
---   l'heure du dernier échec de connexion.
--- - Ajout du champ statut_compte pour indiquer si le compte est actif ou désactivé.
+-- Historique des modifications pour la version 08 :
+-- - Ajout de la page admin.php.
+-- - Aucune modification de la structure de la base de données.
 
 -- Représentation textuelle des colonnes de la table utilisateurs :
 -- +------------------------------+----------------------------+---------------------------------------------+

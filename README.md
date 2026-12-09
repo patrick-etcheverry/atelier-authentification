@@ -1,4 +1,4 @@
-# Atelier Authentification - Version 07
+# Atelier Authentification - Version 08
 
 ## 1. Mise en place
 
@@ -8,70 +8,33 @@ Lorsque l'enseignant a publié cette version, actualisez votre dépôt :
 bash actualiser.sh
 ```
 
-Le script crée `config_app.php` à partir de votre configuration
-existante si nécessaire.
-
-Exécutez `deployer_bd.php` depuis votre navigateur pour initialiser
-la table `utilisateurs` pour cette version.
-
-Cette opération supprime les comptes de test précédents.
+La structure de la table `utilisateurs` est inchangée. Si vous avez
+installé la version précédente, vous pouvez conserver vos comptes de test.
+Si l'enseignant vous demande de réinitialiser la table, exécutez
+`deployer_bd.php` (cette opération supprime les comptes de test).
 Utilisez exclusivement une base et des comptes dédiés à l'atelier.
 
 ## 2. Expérimentation
 
-Créez un compte avec un mot de passe respectant les critères
-de robustesse introduits dans la version précédente.
+Ouvrez directement la nouvelle page `admin.php` dans votre navigateur,
+sans vous authentifier. Observez les informations et fonctionnalités
+présentées.
 
-Effectuez les expérimentations suivantes :
-
-- Effectuez plusieurs tentatives de connexion successives avec
-  un mot de passe incorrect jusqu'au blocage du compte.
-- Essayez de vous connecter avec le bon mot de passe pendant
-  la période de blocage.
-- Attendez la fin de la période de blocage, puis essayez
-  de vous connecter avec le bon mot de passe.
-- Effectuez une tentative de connexion avec un mot de passe
-  incorrect, puis une tentative avec le bon mot de passe.
-
-Pour chaque tentative, observez :
-
-- Le message affiché par l'application.
-- Les valeurs des différents champs de la table `utilisateurs`
-  à l'aide de phpMyAdmin.
-
-Déduisez de vos observations les règles de limitation des
-tentatives de connexion mises en place dans cette version.
+Connectez-vous ensuite avec un compte de test, puis ouvrez à nouveau
+`admin.php`. Comparez les résultats, y compris dans une fenêtre privée.
 
 ## 3. Analyse du code
 
-Étudiez notamment :
+Étudiez notamment `admin.php` et `authentification.php`.
 
-- Le fichier `bd.sql`.
-- Le fichier `config_app_template.php`.
-- Le script `authentification.php`.
-- La méthode `authentification()` de la classe `Utilisateur`.
-- Les nouvelles méthodes de la classe `Utilisateur`.
-
-Identifiez les changements par rapport à la version précédente
-et expliquez leur rôle.
-
-Comment le nombre de tentatives échouées est-il mémorisé ?
-Dans quelles conditions est-il réinitialisé ?
-
-Comment l'application détermine-t-elle si un compte peut
-être réactivé ?
+Identifiez les changements par rapport à la version précédente et
+expliquez leur rôle.
 
 ## 4. Analyse critique
 
-Contre quel type d'attaque ce mécanisme permet-il de se protéger ?
-
-Ce mécanisme peut-il avoir des conséquences sur un utilisateur
-légitime du service ?
-
-Quelles autres limites identifiez-vous dans cette version ?
+L'accès à la page d'administration dépend-il de l'authentification ?
 Quelles améliorations pourriez-vous proposer ?
 
-Justifiez vos réponses à partir de vos tests et de votre
-analyse du code.
+Justifiez vos réponses à partir de vos tests et de votre analyse du code.
 
 Préparez vos réponses avant la mise en commun.
