@@ -6,9 +6,8 @@ require_once 'bd.class.php';
  * Classe Utilisateur
  *
  * Cette classe représente un utilisateur de l'application et fournit des méthodes
- * pour gérer l'inscription et l'authentification. Dans cette version, les mots
- * de passe sont protégés à l'aide des fonctions `password_hash()` et `password_verify()`,
- * qui incluent automatiquement le salage et utilisent un algorithme sécurisé.
+ * pour gérer l'inscription et l'authentification. Dans cette version, la vérification
+ * de l'unicité de l'utilisateur est introduite à l'inscription.
  */
 class Utilisateur
 {
@@ -34,28 +33,48 @@ class Utilisateur
     }
 
     /**
+     * Vérifie si un email existe déjà en base.
+     *
+     * Cette méthode est utilisée pour vérifier l'unicité d'un utilisateur lors de l'inscription.
+     * 
+     * @return bool true si l'email existe, false sinon.
+     */
+    private function emailExiste(): bool
+    {
+        // Connexion à la base de données
+        $baseDeDonnees = BD::getInstancePdo();
+
+        // Préparation de la requête pour vérifier si l'email existe
+        $requete = $baseDeDonnees->prepare(
+            'SELECT COUNT(*) FROM utilisateurs WHERE email = :email'
+        );
+
+        // Exécution de la requête avec l'email de l'utilisateur
+        $requete->execute(['email' => $this->email]);
+
+        // Retourne true si au moins un utilisateur avec cet email existe
+        return $requete->fetchColumn() > 0;
+    }
+
+    /**
      * Inscription
      *
      * Enregistre un nouvel utilisateur dans la base de données.
-     *
-     * - Utilise `password_hash()` pour hacher le mot de passe.
-     * - Cette fonction génère automatiquement un sel unique pour chaque mot de passe,
-     *   ce qui garantit qu'un même mot de passe produira un hachage différent.
-     * - L'algorithme utilisé par défaut est `PASSWORD_BCRYPT`, considéré comme sécurisé.
-     * - Le hachage inclut des métadonnées sur l'algorithme et le sel utilisé, permettant
-     *   de vérifier correctement les mots de passe avec `password_verify()`.
-     *
+     * - Vérifie que l'email est unique avec la méthode `emailExiste`.
+     * - Le mot de passe est haché avec `password_hash` avant insertion.
+     * 
+     * @throws Exception Si l'email existe déjà en base.
      * @throws PDOException En cas d'erreur lors de l'exécution de la requête.
      */
     public function inscription(): void
     {
-        /* Hachage du mot de passe avec `password_hash`, qui inclut un sel unique automatiquement.
-           Le paramètre `PASSWORD_BCRYPT` spécifie l'utilisation de l'algorithme Bcrypt.
-           - Bcrypt est un algorithme de hachage robuste conçu pour protéger les mots de passe.
-           - Il inclut un mécanisme de salage automatique pour rendre chaque hachage unique, 
-             même pour des mots de passe identiques.
-           - Il peut également être paramétré pour être "lent" à calculer, ce qui complique les attaques 
-             par force brute. */
+        // Vérifie si l'email existe déjà
+        if ($this->emailExiste())
+        {
+            throw new Exception("compte_existant");
+        }
+
+        // Hachage du mot de passe avec `password_hash`, qui inclut un sel unique automatiquement
         $passwordHache = password_hash($this->password, PASSWORD_BCRYPT);
 
         // Connexion à la base de données
@@ -77,19 +96,7 @@ class Utilisateur
      * Authentifie un utilisateur.
      *
      * Cette méthode tente de récupérer un utilisateur en base à partir de son email
-     * et compare le mot de passe haché stocké en base avec celui fourni dans le formulaire,
-     * en utilisant `password_verify()`.
-     *
-     * Étapes :
-     * 1. L'objet courant (désigné par `$this`) est initialisé avec les données
-     *    saisies dans le formulaire (email et mot de passe). Cela permet de représenter
-     *    un utilisateur temporaire qui cherche à se connecter.
-     * 2. La méthode recherche en base de données un utilisateur correspondant
-     *    à l'email fourni.
-     * 3. Si un utilisateur correspondant est trouvé, la méthode utilise `password_verify()`
-     *    pour comparer le mot de passe fourni avec celui stocké en base.
-     * 4. Si les mots de passe correspondent, l'objet courant est mis à jour avec
-     *    l'identifiant de l'utilisateur en base, et la méthode retourne `true`.
+     * et compare le mot de passe fourni (haché avec `password_verify()`) à celui enregistré en base.
      *
      * @return bool true si l'authentification réussit, false sinon.
      */
@@ -109,13 +116,13 @@ class Utilisateur
         /* Récupération des informations de l'utilisateur en base de données
            On récupère ici un tableau associatif contenant les champs et valeurs de la BD : 
            $donneesUtilisateurEnBase['identifiant'] : l'identifiant unique de l'utilisateur
-           $donneesUtilisateurEnBase['password'] : le mot de passe haché stocké en base */
+           $donneesUtilisateurEnBase['password'] : le mot de passe haché et stocké en base */
         $donneesUtilisateurEnBase = $requete->fetch(PDO::FETCH_ASSOC);
 
         // Vérifie si l'utilisateur en base existe
         if ($donneesUtilisateurEnBase)
         {
-            // Vérification du mot de passe avec `password_verify()`
+            // Vérifie si le mot de passe fourni correspond à celui stocké en base
             if (password_verify($this->password, $donneesUtilisateurEnBase['password']))
             {
                 // Synchronise l'identifiant récupéré de la base de données avec l'objet courant.
@@ -123,10 +130,12 @@ class Utilisateur
                 // (comme la mémorisation de l'utilisateur connecté en session ou la gestion des droits).
                 $this->identifiant = $donneesUtilisateurEnBase['identifiant'];
 
-                // Réinitialisation du mot de passe pour éviter de conserver des données sensibles
+                // Dans l'objet réprésentant l'utilisateur connecté, on réinitialise l'attribut contenant
+                // le mot de passe en clair afin de ne pas conserver de données sensibles
                 $this->password = '';
 
-                return true; // Authentification réussie
+                // Authentification réussie
+                return true;
             }
         }
 

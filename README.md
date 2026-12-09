@@ -1,41 +1,27 @@
-# Atelier Authentification - Version 04
+# Atelier Authentification - Version 05
 
 ## 1. Mise en place
 
-Au signal de l'enseignant, actualisez votre dépôt :
+Lorsque l’enseignant a publié cette version, actualisez votre dépôt :
 
 ```bash
 bash actualiser.sh
 ```
 
-Réexécutez `deployer_bd.php` depuis votre navigateur pour réinitialiser la table `utilisateurs`.
+Exécutez `deployer_bd.php` depuis votre navigateur pour initialiser la table `utilisateurs` pour cette version. Cette opération supprime les comptes de test précédents. Utilisez exclusivement une base et des comptes dédiés à l’atelier.
 
-## 2. Test de l'application
+## 2. Unicité des adresses email
 
-Recréez vos deux comptes fictifs avec le même mot de passe : `secret`.
+Étudiez les traitements réalisés lors de l’inscription.
 
-Testez leur authentification avec un mot de passe correct puis incorrect.
+## 3. Travail à réaliser
 
-## 3. Observation des données
-
-Dans phpMyAdmin, observez la structure de la table `utilisateurs` et comparez les données enregistrées à celles de la version précédente.
+Créez un compte de test puis essayez de créer un second compte avec la même adresse email. Observez les messages et le contenu de la table.
 
 ## 4. Analyse du code
 
-Étudiez les méthodes `inscription()` et `authentification()` de la classe `Utilisateur` ainsi que le fichier `bd.sql`.
+Étudiez notamment : `emailExiste()`, `inscription()`, `inscription.php` et la contrainte SQL `UNIQUE`.
 
-Identifiez les changements par rapport à la version précédente.
+Identifiez les changements par rapport à la version précédente et expliquez leur rôle.
 
-Étudiez le rôle, les paramètres et les valeurs de retour des fonctions `password_hash()` et `password_verify()`.
-
-Au signal de l'enseignant :
-
-- exécutez `generer_hash.php` depuis votre navigateur et actualisez plusieurs fois la page ;
-- examinez les résultats obtenus ;
-- expérimentez différents facteurs de coût à l'aide du script `generer_hash_avec_cout.php`.
-
-## 5. Bilan
-
-Expliquez les améliorations apportées par cette version.
-
-Notre système d'authentification est-il désormais suffisamment sécurisé ? Identifiez les limites qui subsistent.
+Quelles limites identifiez-vous dans cette version ? Justifiez vos observations à partir de vos tests et du code, puis proposez des améliorations. Préparez votre réponse avant la mise en commun.
