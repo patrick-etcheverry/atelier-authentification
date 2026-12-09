@@ -6,14 +6,18 @@ require_once 'bd.class.php';
  * Classe Utilisateur
  *
  * Cette classe représente un utilisateur de l'application et fournit des méthodes
- * pour gérer l'inscription et l'authentification. Dans cette version, un contrôle
- * de la robustesse du mot de passe est introduit à l'inscription.
+ * pour gérer l'inscription et l'authentification. Dans cette version, une limitation
+ * des tentatives de connexion est introduite afin de réduire les risques
+ * d'attaques par force brute.
  */
 class Utilisateur
 {
-    private ?int $identifiant = null; // Identifiant unique de l'utilisateur en BD
-    private string $email;           // Adresse email de l'utilisateur
-    private string $password;        // Mot de passe de l'utilisateur
+    private ?int $identifiant = null;                  // Identifiant unique de l'utilisateur en BD
+    private string $email;                             // Adresse email de l'utilisateur
+    private string $password;                          // Mot de passe de l'utilisateur
+    private int $tentativesEchouees = 0;                // Nombre de tentatives de connexion échouées
+    private ?string $dateDernierEchecConnexion = null; // Date et heure du dernier échec de connexion
+    private string $statutCompte = 'actif';             // Statut du compte (actif ou désactivé)
 
     /**
      * Constructeur
@@ -131,7 +135,12 @@ class Utilisateur
      * Cette méthode tente de récupérer un utilisateur en base à partir de son email
      * et vérifie le mot de passe fourni à l'aide de password_verify().
      *
+     * Elle comptabilise également les tentatives de connexion échouées
+     * et désactive temporairement le compte si leur nombre atteint
+     * le seuil maximal autorisé.
+     *
      * @return bool true si l'authentification réussit, false sinon.
+     * @throws Exception Si le compte est temporairement désactivé.
      */
     public function authentification(): bool
     {
@@ -140,39 +149,209 @@ class Utilisateur
 
         // Recherche de l'utilisateur correspondant à l'email fourni
         $requete = $baseDeDonnees->prepare(
-            'SELECT identifiant, password FROM utilisateurs WHERE email = :email'
+            'SELECT identifiant, password, tentatives_echouees,
+                    date_dernier_echec_connexion, statut_compte
+             FROM utilisateurs
+             WHERE email = :email'
         );
 
         // Exécution de la requête avec l'email de l'utilisateur
         $requete->execute(['email' => $this->getEmail()]);
 
-        /* Récupération des informations de l'utilisateur en base de données
-           On récupère ici un tableau associatif contenant les champs et valeurs de la BD :
-           $donneesUtilisateurEnBase['identifiant'] : l'identifiant unique de l'utilisateur
-           $donneesUtilisateurEnBase['password'] : le mot de passe haché et stocké en base */
+        // Récupération des informations de l'utilisateur en base de données
         $donneesUtilisateurEnBase = $requete->fetch(PDO::FETCH_ASSOC);
 
-        // Vérifie si l'utilisateur en base existe
-        if ($donneesUtilisateurEnBase)
+        // Si l'utilisateur n'existe pas en base, l'authentification échoue
+        if (!$donneesUtilisateurEnBase)
         {
-            // Vérifie si le mot de passe fourni correspond à celui stocké en base
-            if (password_verify($this->password, $donneesUtilisateurEnBase['password']))
+            return false;
+        }
+
+        // Synchronisation des attributs de l'objet avec les données
+        // récupérées en base de données
+        $this->identifiant = $donneesUtilisateurEnBase['identifiant'];
+        $this->tentativesEchouees = (int) $donneesUtilisateurEnBase['tentatives_echouees'];
+        $this->dateDernierEchecConnexion = $donneesUtilisateurEnBase['date_dernier_echec_connexion'];
+        $this->statutCompte = $donneesUtilisateurEnBase['statut_compte'];
+
+        // Vérifie si le compte est temporairement désactivé
+        if ($this->statutCompte === 'desactive')
+        {
+            // Si le délai d'attente n'est pas écoulé, la connexion est refusée
+            if (!$this->delaiAttenteEstEcoule())
             {
-                // Synchronise l'identifiant récupéré de la base de données avec l'objet courant.
-                // Cette synchronisation permettra d'utiliser l'identifiant dans d'autres fonctionnalités
-                // (comme la mémorisation de l'utilisateur connecté en session ou la gestion des droits).
-                $this->identifiant = $donneesUtilisateurEnBase['identifiant'];
-
-                // Dans l'objet représentant l'utilisateur connecté, on réinitialise l'attribut contenant
-                // le mot de passe en clair afin de ne pas conserver de données sensibles
-                $this->password = '';
-
-                // Authentification réussie
-                return true;
+                throw new Exception("compte_desactive");
             }
+
+            // Si le délai d'attente est écoulé, le compte est réactivé
+            $this->reactiverCompte();
+        }
+
+        // Vérifie si le mot de passe fourni correspond à celui stocké en base
+        if (password_verify($this->password, $donneesUtilisateurEnBase['password']))
+        {
+            // Réinitialisation des tentatives échouées si nécessaire
+            if ($this->tentativesEchouees > 0)
+            {
+                $this->reinitialiserTentativesConnexions();
+            }
+
+            // Dans l'objet représentant l'utilisateur connecté, on réinitialise l'attribut contenant
+            // le mot de passe en clair afin de ne pas conserver de données sensibles
+            $this->password = '';
+
+            // Authentification réussie
+            return true;
+        }
+
+        // Le mot de passe est incorrect : gestion de l'échec de connexion
+        $this->gererEchecConnexion();
+
+        // Si le nombre maximal de tentatives est atteint, le compte
+        // est désactivé et l'utilisateur en est immédiatement informé
+        if ($this->statutCompte === 'desactive')
+        {
+            throw new Exception("compte_desactive");
         }
 
         return false; // Authentification échouée
+    }
+
+    /**
+     * Réinitialise les tentatives échouées après une authentification réussie.
+     */
+    private function reinitialiserTentativesConnexions(): void
+    {
+        // Réinitialisation des attributs de l'objet utilisateur
+        $this->tentativesEchouees = 0;
+        $this->dateDernierEchecConnexion = null;
+
+        // Connexion à la base de données
+        $baseDeDonnees = BD::getInstancePdo();
+
+        // Répercussion de cette réinitialisation en base de données
+        $requete = $baseDeDonnees->prepare(
+            'UPDATE utilisateurs
+             SET tentatives_echouees = 0,
+                 date_dernier_echec_connexion = NULL
+             WHERE identifiant = :id'
+        );
+
+        $requete->execute(['id' => $this->identifiant]);
+    }
+
+    /**
+     * Gère un échec d'authentification.
+     *
+     * Incrémente le nombre de tentatives échouées et désactive
+     * temporairement le compte si nécessaire.
+     */
+    private function gererEchecConnexion(): void
+    {
+        // Incrémentation du nombre de tentatives échouées
+        $this->tentativesEchouees++;
+
+        // Mémorisation de la date et de l'heure du dernier échec en UTC
+        $this->dateDernierEchecConnexion = gmdate('Y-m-d H:i:s');
+
+        // Connexion à la base de données
+        $baseDeDonnees = BD::getInstancePdo();
+
+        // Vérifie si le nombre maximal de tentatives échouées est atteint
+        if ($this->tentativesEchouees >= MAX_CONNEXIONS_ECHOUEES)
+        {
+            // Désactivation du compte au niveau de l'objet utilisateur
+            $this->statutCompte = 'desactive';
+
+            // Préparation de la requête de désactivation du compte
+            $requete = $baseDeDonnees->prepare(
+                "UPDATE utilisateurs
+                 SET tentatives_echouees = :tentatives,
+                     date_dernier_echec_connexion = :date_echec,
+                     statut_compte = 'desactive'
+                 WHERE identifiant = :id"
+            );
+        }
+        else
+        {
+            // Préparation de la requête de mise à jour des tentatives échouées
+            $requete = $baseDeDonnees->prepare(
+                'UPDATE utilisateurs
+                 SET tentatives_echouees = :tentatives,
+                     date_dernier_echec_connexion = :date_echec
+                 WHERE identifiant = :id'
+            );
+        }
+
+        // Exécution de la requête avec les données de l'utilisateur
+        $requete->execute([
+            'tentatives' => $this->tentativesEchouees,
+            'date_echec' => $this->dateDernierEchecConnexion,
+            'id' => $this->identifiant
+        ]);
+    }
+
+    /**
+     * Réactive un compte désactivé si le délai d'attente est écoulé.
+     */
+    private function reactiverCompte(): void
+    {
+        // Mise à jour des attributs de l'objet utilisateur
+        $this->tentativesEchouees = 0;
+        $this->dateDernierEchecConnexion = null;
+        $this->statutCompte = 'actif';
+
+        // Connexion à la base de données
+        $baseDeDonnees = BD::getInstancePdo();
+
+        // Préparation de la requête de réactivation du compte
+        $requete = $baseDeDonnees->prepare(
+            "UPDATE utilisateurs
+             SET tentatives_echouees = 0,
+                 date_dernier_echec_connexion = NULL,
+                 statut_compte = 'actif'
+             WHERE identifiant = :id"
+        );
+
+        $requete->execute(['id' => $this->identifiant]);
+    }
+
+    /**
+     * Vérifie si le délai d'attente est écoulé pour réactiver le compte.
+     *
+     * @return bool true si le délai est écoulé, false sinon.
+     */
+    private function delaiAttenteEstEcoule(): bool
+    {
+        return $this->tempsRestantAvantReactivationCompte() === 0;
+    }
+
+    /**
+     * Calcule le temps restant avant que le compte soit réactivé.
+     *
+     * @return int Temps restant en secondes. Retourne 0 si le délai est écoulé.
+     */
+    public function tempsRestantAvantReactivationCompte(): int
+    {
+        // Si aucun échec de connexion n'est enregistré,
+        // le délai d'attente est considéré comme écoulé
+        if (!$this->dateDernierEchecConnexion)
+        {
+            return 0;
+        }
+
+        // Conversion de la date du dernier échec en timestamp Unix.
+        // La date a été enregistrée en UTC avec gmdate().
+        $dernierEchecTimestamp = strtotime($this->dateDernierEchecConnexion . ' UTC');
+
+        // Calcul du nombre de secondes écoulées depuis le dernier échec
+        $tempsEcoule = time() - $dernierEchecTimestamp;
+
+        // Calcul du nombre de secondes restant avant la réactivation du compte
+        $tempsRestant = DELAI_ATTENTE_CONNEXION - $tempsEcoule;
+
+        // Retourne 0 si le délai est déjà écoulé
+        return $tempsRestant > 0 ? $tempsRestant : 0;
     }
 
     /**
