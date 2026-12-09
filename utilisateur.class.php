@@ -7,7 +7,7 @@ require_once 'bd.class.php';
  *
  * Cette classe représente un utilisateur de l'application et fournit des méthodes
  * pour gérer l'inscription et l'authentification. Dans cette version, les mots
- * de passe sont encodés avec `base64_encode()` et décodés avec `base64_decode()`.
+ * de passe sont hachés avec `md5()` avant d'être enregistrés en base.
  */
 class Utilisateur
 {
@@ -36,7 +36,7 @@ class Utilisateur
      * Inscription
      *
      * Enregistre un nouvel utilisateur dans la base de données.
-     * Le mot de passe est encodé avant d'être inséré en base.
+     * Le mot de passe est haché avant d'être inséré en base.
      *
      * @throws PDOException En cas d'erreur lors de l'exécution de la requête.
      */
@@ -45,8 +45,8 @@ class Utilisateur
         // Obtention de l'instance PDO via la classe BD
         $baseDeDonnees = BD::getInstancePdo();
 
-        // Encodage du mot de passe avant son stockage en base de données.
-        $passwordEncode = base64_encode($this->password);
+        // Hachage du mot de passe avant l'insertion en base
+        $passwordHache = hash('md5', $this->password);
 
         // Préparation de la requête d'insertion
         $requete = $baseDeDonnees->prepare(
@@ -56,7 +56,7 @@ class Utilisateur
         // Exécution de la requête avec les données de l'utilisateur
         $requete->execute([
             'email' => $this->email,
-            'password' => $passwordEncode
+            'password' => $passwordHache
         ]);
     }
 
@@ -64,8 +64,7 @@ class Utilisateur
      * Authentifie un utilisateur.
      *
      * Cette méthode tente de récupérer un utilisateur en base à partir de son email
-     * et compare le mot de passe en clair fourni par l'utilisateur
-     * avec le mot de passe stocké en base, décodé à l'aide de `base64_decode`.
+     * et compare le mot de passe haché (à l'aide de `md5`) fourni à celui enregistré en base.
      *
      * @return bool true si l'authentification réussit, false sinon.
      */
@@ -85,29 +84,26 @@ class Utilisateur
         /* Récupération des informations de l'utilisateur en base de données
            On récupère ici un tableau associatif contenant les champs et valeurs de la BD : 
            $donneesUtilisateurEnBase['identifiant'] : l'identifiant unique de l'utilisateur
-           $donneesUtilisateurEnBase['password'] : le mot de passe encodé et stocké en base pour l'utilisateur */
+           $donneesUtilisateurEnBase['password'] : le mot de passe haché et stocké en base pour l'utilisateur */
         $donneesUtilisateurEnBase = $requete->fetch(PDO::FETCH_ASSOC);
 
         // Vérifie si l'utilisateur en base existe
         if ($donneesUtilisateurEnBase)
         {
-            // Décodage du mot de passe stocké en base pour comparaison
-            $passwordDecode = base64_decode($donneesUtilisateurEnBase['password']);
+            // Hachage du mot de passe saisi pour la comparaison
+            $passwordHache = hash('md5', $this->getPassword());
 
-            if ($passwordDecode === $this->getPassword())
+            if ($passwordHache === $donneesUtilisateurEnBase['password'])
             {
                 // Synchronise l'identifiant récupéré de la base de données avec l'objet courant.
                 // Cette synchronisation permettra d'utiliser l'identifiant dans d'autres fonctionnalités
                 // (comme la mémorisation de l'utilisateur connecté en session ou la gestion des droits).
                 $this->identifiant = $donneesUtilisateurEnBase['identifiant'];
-
-                // Authentification réussie
-                return true;
+                return true; // Authentification réussie
             }
         }
 
-        // Authentification échouée
-        return false;
+        return false; // Authentification échouée
     }
 
     /**
