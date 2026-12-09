@@ -1,4 +1,4 @@
-# Atelier Authentification - Version 02
+# Atelier Authentification - Version 03
 
 ## 1. Mise en place
 
@@ -12,30 +12,24 @@ Réexécutez `deployer_bd.php` depuis votre navigateur pour réinitialiser la ta
 
 ## 2. Test de l'application
 
-Créez deux comptes fictifs avec le même mot de passe : `secret`.
+Recréez vos deux comptes fictifs avec le même mot de passe : `secret`.
 
 Testez leur authentification.
 
 ## 3. Observation des données
 
-Dans phpMyAdmin, comparez les valeurs enregistrées pour les mots de passe des deux utilisateurs.
+Dans phpMyAdmin, observez la structure de la table `utilisateurs` et comparez les données enregistrées à celles de la version précédente.
 
 ## 4. Analyse du code
 
-Étudiez les méthodes `inscription()` et `authentification()` de la classe `Utilisateur`.
+Étudiez les méthodes `inscription()` et `authentification()` de la classe `Utilisateur` ainsi que le fichier `bd.sql`.
 
-Identifiez les changements par rapport à la version précédente et expliquez le principe de la solution proposée.
+Recherchez le rôle des fonctions `random_bytes()` et `bin2hex()`.
 
-Au signal de l'enseignant :
-
-- exécutez `afficher_mdp.php` depuis votre navigateur ;
-- analysez le code de ce script ;
-- examinez le contenu du fichier CSV présent dans le dossier `rainbow-tables`.
-
-Expliquez les résultats obtenus.
+Exécutez à nouveau `afficher_mdp.php` depuis votre navigateur et expliquez les résultats obtenus.
 
 ## 5. Bilan
 
-Identifiez les améliorations apportées par cette version et les limites de la solution proposée.
+Expliquez les améliorations apportées par cette version et identifiez ses limites.
 
-Justifiez vos observations.
+Justifiez vos observations à partir de vos tests et du code.

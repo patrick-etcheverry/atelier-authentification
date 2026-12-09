@@ -7,7 +7,7 @@ require_once 'bd.class.php';
  *
  * Cette classe représente un utilisateur de l'application et fournit des méthodes
  * pour gérer l'inscription et l'authentification. Dans cette version, les mots
- * de passe sont hachés avec `md5()` avant d'être enregistrés en base.
+ * de passe sont hachés avec `md5()` et salés manuellement pour chaque utilisateur.
  */
 class Utilisateur
 {
@@ -36,27 +36,32 @@ class Utilisateur
      * Inscription
      *
      * Enregistre un nouvel utilisateur dans la base de données.
-     * Le mot de passe est haché avant d'être inséré en base.
+     * Le mot de passe est haché avec un sel généré au moment de l'inscription.
+     * Le sel et le résultat du hachage sont enregistrés en base.
      *
      * @throws PDOException En cas d'erreur lors de l'exécution de la requête.
      */
     public function inscription(): void
     {
-        // Obtention de l'instance PDO via la classe BD
-        $baseDeDonnees = BD::getInstancePdo();
+        // Génération d'un sel unique pour cet utilisateur
+        $salt = bin2hex(random_bytes(16)); // 128 bits (16 octets) convertis en chaîne hexadécimale
 
-        // Hachage du mot de passe avant l'insertion en base
-        $passwordHache = hash('md5', $this->password);
+        // Hachage du mot de passe avec le sel
+        $passwordHache = hash('md5', $salt . $this->password);
+
+        // Connexion à la base de données
+        $baseDeDonnees = BD::getInstancePdo();
 
         // Préparation de la requête d'insertion
         $requete = $baseDeDonnees->prepare(
-            'INSERT INTO utilisateurs (email, password) VALUES (:email, :password)'
+            'INSERT INTO utilisateurs (email, password, salt) VALUES (:email, :password, :salt)'
         );
 
         // Exécution de la requête avec les données de l'utilisateur
         $requete->execute([
             'email' => $this->email,
-            'password' => $passwordHache
+            'password' => $passwordHache,
+            'salt' => $salt
         ]);
     }
 
@@ -64,7 +69,8 @@ class Utilisateur
      * Authentifie un utilisateur.
      *
      * Cette méthode tente de récupérer un utilisateur en base à partir de son email
-     * et compare le mot de passe haché (à l'aide de `md5`) fourni à celui enregistré en base.
+     * et compare le mot de passe haché (avec salage) calculé à partir du mot de passe 
+     * saisi dans le formulaire avec celui enregistré en base.
      *
      * @return bool true si l'authentification réussit, false sinon.
      */
@@ -75,7 +81,7 @@ class Utilisateur
 
         // Recherche de l'utilisateur correspondant à l'email fourni
         $requete = $baseDeDonnees->prepare(
-            'SELECT identifiant, password FROM utilisateurs WHERE email = :email'
+            'SELECT identifiant, password, salt FROM utilisateurs WHERE email = :email'
         );
 
         // Exécution de la requête avec l'email de l'utilisateur
@@ -84,15 +90,20 @@ class Utilisateur
         /* Récupération des informations de l'utilisateur en base de données
            On récupère ici un tableau associatif contenant les champs et valeurs de la BD : 
            $donneesUtilisateurEnBase['identifiant'] : l'identifiant unique de l'utilisateur
-           $donneesUtilisateurEnBase['password'] : le mot de passe haché et stocké en base pour l'utilisateur */
+           $donneesUtilisateurEnBase['password'] : le mot de passe haché stocké en base
+           $donneesUtilisateurEnBase['salt'] : le sel unique stocké en base */
         $donneesUtilisateurEnBase = $requete->fetch(PDO::FETCH_ASSOC);
 
         // Vérifie si l'utilisateur en base existe
         if ($donneesUtilisateurEnBase)
         {
-            // Hachage du mot de passe saisi pour la comparaison
-            $passwordHache = hash('md5', $this->getPassword());
+            // Récupération du sel qui avait été attribué à l'inscription de cet utilisateur 
+            $salt = $donneesUtilisateurEnBase['salt'];
 
+            // hachage et salage du mot de passe fourni dans le formulaire
+            $passwordHache = hash('md5', $salt . $this->getPassword());
+
+            // Comparaison du mot de passe saisi, haché et salé avec celui enregistré en base
             if ($passwordHache === $donneesUtilisateurEnBase['password'])
             {
                 // Synchronise l'identifiant récupéré de la base de données avec l'objet courant.

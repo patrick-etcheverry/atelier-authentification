@@ -1,18 +1,13 @@
 <?php
 
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-
 /**
  * Script de démonstration.
  * Recherche les empreintes des comptes de test dans les fichiers CSV fournis et affiche les résultats.
  * À utiliser uniquement avec les comptes fictifs de l’atelier.
  */
 
+// Import des paramètres de connexion à la base de données
 require_once 'config_bd.php';
-
-set_time_limit(300); // Augmente la limite à 300 secondes (5 minutes)
 
 try
 {
@@ -21,7 +16,7 @@ try
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     // Récupération des utilisateurs et de leurs mots de passe hachés
-    $requete = $pdo->prepare('SELECT email, password FROM utilisateurs');
+    $requete = $pdo->prepare('SELECT email, password, salt FROM utilisateurs');
     $requete->execute();
     $utilisateurs = $requete->fetchAll(PDO::FETCH_ASSOC);
 
@@ -55,7 +50,7 @@ try
         {
             if (($handle = fopen($fichier, 'r')) !== false)
             {
-                while (($ligne = fgetcsv($handle, 0, "\t", '"', "\\")) !== false)
+                while (($ligne = fgetcsv($handle, 0, "\t")) !== false)
                 {
                     [$hash, $motDePasse] = $ligne;
 
@@ -73,6 +68,7 @@ try
 
     // Affichage des résultats
     echo "<h1>Résultats de l'analyse</h1>";
+    echo "<p>Résultats de la recherche dans les fichiers CSV fournis.</p>";
     echo "<table border='1'>";
     echo "<tr><th>Email</th><th>Mot de passe haché</th><th>Mot de passe en clair</th></tr>";
 
@@ -80,6 +76,7 @@ try
     {
         $email = htmlspecialchars($utilisateur['email']);
         $hash = $utilisateur['password'];
+        $salt = $utilisateur['salt'];
 
         // Recherche du mot de passe en clair dans les tables arc-en-ciel
         $motDePasseClair = rechercherMotDePasse($hash, $fichiersCSV);
