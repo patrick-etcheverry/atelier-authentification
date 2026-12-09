@@ -12,6 +12,16 @@ if (!isset($_SESSION['authentifie']) || $_SESSION['authentifie'] !== true) {
 // Récupération des informations de l'utilisateur connecté
 $utilisateurConnecte = $_SESSION['utilisateur'] ?? null;
 $emailUtilisateur = $utilisateurConnecte['email'] ?? 'Inconnu';
+$roleUtilisateur = $utilisateurConnecte['role'] ?? 'user';
+
+// Vérification du rôle de l'utilisateur
+if ($roleUtilisateur !== 'admin')
+{
+    http_response_code(403);
+    echo "<h1>Accès interdit</h1>";
+    echo "<p>Vous n'avez pas les droits nécessaires pour accéder à cette page.</p>";
+    exit;
+}
 
 // Simule un journal des connexions en dur (données fictives)
 $journalConnexions = [

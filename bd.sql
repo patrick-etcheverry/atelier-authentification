@@ -1,10 +1,10 @@
--- Réinitialisation de la table utilisateurs pour la version 10
--- Cette version introduit la gestion des rôles utilisateurs.
+-- Réinitialisation de la table utilisateurs pour la version 11
+-- Cette version introduit le contrôle des autorisations.
 
 -- Suppression de la table existante si elle existe déjà
 DROP TABLE IF EXISTS utilisateurs;
 
--- Création de la table utilisateurs pour la version 10
+-- Création de la table utilisateurs pour la version 11
 CREATE TABLE utilisateurs (
     identifiant INT AUTO_INCREMENT PRIMARY KEY,            -- Identifiant unique de l'utilisateur
     email VARCHAR(255) NOT NULL UNIQUE,                     -- Adresse email unique de l'utilisateur
@@ -15,8 +15,9 @@ CREATE TABLE utilisateurs (
     role ENUM('admin', 'user') DEFAULT 'user'              -- Rôle de l'utilisateur (user par défaut)
 );
 
--- Historique des modifications pour la version 10 :
--- - Ajout du champ role pour distinguer les utilisateurs et les administrateurs.
+-- Historique des modifications pour la version 11 :
+-- - Contrôle du rôle de l'utilisateur avant l'accès aux fonctionnalités réservées.
+-- - Aucune modification de la structure de la base de données.
 
 -- Représentation textuelle des colonnes de la table utilisateurs :
 -- +------------------------------+----------------------------+---------------------------------------------+

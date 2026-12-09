@@ -1,4 +1,4 @@
-# Atelier Authentification - Version 10
+# Atelier Authentification - Version 11
 
 ## 1. Mise en place
 
@@ -8,44 +8,36 @@ Lorsque l'enseignant a publié cette version, actualisez votre dépôt :
 bash actualiser.sh
 ```
 
-Si vous êtes connecté, déconnectez-vous avant de réinitialiser la table.
-
-Exécutez `deployer_bd.php` depuis votre navigateur pour initialiser
-la table `utilisateurs` pour cette version.
-
-Cette opération supprime les comptes de test précédents.
+La structure de la table `utilisateurs` est inchangée. Si vous avez
+installé la version précédente, vous pouvez conserver vos comptes de test.
+Si l'enseignant vous demande de réinitialiser la table, exécutez
+`deployer_bd.php` (cette opération supprime les comptes de test).
 Utilisez exclusivement une base et des comptes dédiés à l'atelier.
 
 ## 2. Expérimentation
 
-Créez deux comptes fictifs avec des adresses email différentes.
-Dans phpMyAdmin, attribuez le rôle `admin` à l'un des comptes.
-Conservez le rôle `user` pour l'autre compte.
+Déconnectez-vous. Reprenez les deux comptes de test de la version précédente
+(ou recréez-les et attribuez le rôle `admin` à l'un d'eux si la table a été réinitialisée).
 
-Connectez-vous successivement avec les deux comptes en vous déconnectant
-entre chaque essai. Comparez les informations affichées et les fonctionnalités
-proposées par le tableau de bord.
+Essayez d'accéder directement à `journal.php` sans être connecté,
+puis avec le compte de rôle `user`, puis avec le compte de rôle `admin`.
+Déconnectez-vous entre les essais.
 
-Ouvrez le journal des connexions avec le compte administrateur.
-Notez l'adresse de cette page et comparez son comportement avec celui
-obtenu lorsque vous êtes connecté avec le compte de rôle `user`.
+Comparez les résultats avec ceux de la version précédente.
 
 ## 3. Analyse du code
 
-Étudiez notamment :
+Étudiez notamment `admin.php`, `journal.php` et les informations de session
+utilisées dans ces pages.
 
-- Le fichier `bd.sql`.
-- La classe `Utilisateur`.
-- Le script `authentification.php`.
-- Les pages `admin.php` et `journal.php`.
-
-Identifiez les changements par rapport à la version précédente.
-Comment le rôle est-il attribué, mémorisé et utilisé ?
+Identifiez les changements par rapport à la version précédente et
+expliquez leur rôle.
 
 ## 4. Analyse critique
 
-L'affichage conditionnel d'une fonctionnalité suffit-il à en contrôler l'accès ?
-Quelles améliorations pourriez-vous proposer ?
+Quelle différence faites-vous entre l'authentification et le contrôle
+des autorisations ?
+Que faudrait-il prévoir pour protéger d'autres fonctionnalités réservées ?
 
 Justifiez vos réponses à partir de vos tests et de votre analyse du code.
 
