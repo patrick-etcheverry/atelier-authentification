@@ -1,10 +1,10 @@
--- Réinitialisation de la table utilisateurs pour la version 08
--- Cette version introduit une page d'administration fictive.
+-- Réinitialisation de la table utilisateurs pour la version 09
+-- Cette version introduit la gestion des sessions.
 
 -- Suppression de la table existante si elle existe déjà
 DROP TABLE IF EXISTS utilisateurs;
 
--- Création de la table utilisateurs pour la version 08
+-- Création de la table utilisateurs pour la version 09
 CREATE TABLE utilisateurs (
     identifiant INT AUTO_INCREMENT PRIMARY KEY,            -- Identifiant unique de l'utilisateur
     email VARCHAR(255) NOT NULL UNIQUE,                     -- Adresse email unique de l'utilisateur
@@ -14,8 +14,8 @@ CREATE TABLE utilisateurs (
     statut_compte ENUM('actif', 'desactive') DEFAULT 'actif' -- Statut du compte
 );
 
--- Historique des modifications pour la version 08 :
--- - Ajout de la page admin.php.
+-- Historique des modifications pour la version 09 :
+-- - Mémorisation de l'état de connexion et des informations essentielles en session.
 -- - Aucune modification de la structure de la base de données.
 
 -- Représentation textuelle des colonnes de la table utilisateurs :

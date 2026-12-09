@@ -1,4 +1,4 @@
-# Atelier Authentification - Version 08
+# Atelier Authentification - Version 09
 
 ## 1. Mise en place
 
@@ -16,24 +16,33 @@ Utilisez exclusivement une base et des comptes dédiés à l'atelier.
 
 ## 2. Expérimentation
 
-Ouvrez directement la nouvelle page `admin.php` dans votre navigateur,
-sans vous authentifier. Observez les informations et fonctionnalités
-présentées.
+Dans une fenêtre privée, essayez d'accéder directement à `admin.php`
+avant de vous authentifier.
 
-Connectez-vous ensuite avec un compte de test, puis ouvrez à nouveau
-`admin.php`. Comparez les résultats, y compris dans une fenêtre privée.
+Connectez-vous avec un compte de test. Observez la page affichée
+et les informations relatives à l'utilisateur. Actualisez la page
+et observez les cookies à l'aide des outils de développement du navigateur.
+
+Déconnectez-vous, puis essayez d'accéder à nouveau à `admin.php`.
+Comparez vos observations avant connexion, après connexion et après déconnexion.
 
 ## 3. Analyse du code
 
-Étudiez notamment `admin.php` et `authentification.php`.
+Étudiez notamment :
 
-Identifiez les changements par rapport à la version précédente et
-expliquez leur rôle.
+- Le script `authentification.php`.
+- La page `admin.php`.
+- Le script `deconnexion.php`.
+
+Identifiez les changements par rapport à la version précédente.
+Quelles informations sont mémorisées dans `$_SESSION` ?
+Quel est le rôle de `session_start()` et de `session_regenerate_id()` ?
+Comment la déconnexion est-elle réalisée ?
 
 ## 4. Analyse critique
 
-L'accès à la page d'administration dépend-il de l'authentification ?
-Quelles améliorations pourriez-vous proposer ?
+Le mécanisme permet-il de contrôler l'accès à la page d'administration ?
+Tous les utilisateurs connectés doivent-ils disposer des mêmes droits ?
 
 Justifiez vos réponses à partir de vos tests et de votre analyse du code.
 

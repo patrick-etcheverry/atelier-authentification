@@ -1,3 +1,20 @@
+<?php
+// Démarrage de la session pour accéder aux variables de session
+session_start();
+
+// Vérification de l'état d'authentification
+if (!isset($_SESSION['authentifie']) || $_SESSION['authentifie'] !== true) {
+    // Redirection vers la page d'authentification si l'utilisateur n'est pas connecté
+    header('Location: authentification.html');
+    exit;
+}
+
+// Récupération des informations de l'utilisateur connecté
+$utilisateurConnecte = $_SESSION['utilisateur'] ?? null;
+$emailUtilisateur = $utilisateurConnecte['email'] ?? 'Inconnu';
+
+?>
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -21,10 +38,10 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
-                        <span class="nav-link active"><i class="fas fa-user"></i> Connecté en tant que : <strong>XXXXX</strong></span>
+                        <span class="nav-link active"><i class="fas fa-user"></i> Connecté en tant que : <strong><?= htmlspecialchars($emailUtilisateur); ?></strong></span>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="#"><i class="fas fa-sign-out-alt"></i> Se déconnecter</a>
+                        <a class="nav-link" href="deconnexion.php"><i class="fas fa-sign-out-alt"></i> Se déconnecter</a>
                     </li>
                 </ul>
             </div>

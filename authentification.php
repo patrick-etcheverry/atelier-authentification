@@ -3,6 +3,9 @@
 // Importation de la classe Utilisateur pour gérer l'authentification
 require_once 'utilisateur.class.php';
 
+// Démarrage de la session pour gérer l'état de connexion
+session_start();
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST')
 {
     // Récupération des données envoyées par le formulaire
@@ -17,7 +20,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
         // Tentative d'authentification
         if ($utilisateur->authentification())
         {
-            echo "Authentification réussie.";
+            // Après une authentification réussie, on attribue un nouvel
+            // identifiant à la session pour prévenir la fixation de session.
+            session_regenerate_id(true);
+
+            // On mémorise uniquement les informations nécessaires en session,
+            // sous forme de tableau associatif, sans conserver le mot de passe.
+            $_SESSION['authentifie'] = true;
+            $_SESSION['utilisateur'] = [
+                'id' => $utilisateur->getIdentifiant(),
+                'email' => $utilisateur->getEmail()
+            ];
+
+            // Redirection vers la page d'administration après authentification réussie
+            header('Location: admin.php');
+            exit;
         }
         else
         {
