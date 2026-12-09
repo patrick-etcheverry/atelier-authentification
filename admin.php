@@ -12,6 +12,7 @@ if (!isset($_SESSION['authentifie']) || $_SESSION['authentifie'] !== true) {
 // Récupération des informations de l'utilisateur connecté
 $utilisateurConnecte = $_SESSION['utilisateur'] ?? null;
 $emailUtilisateur = $utilisateurConnecte['email'] ?? 'Inconnu';
+$roleUtilisateur = $utilisateurConnecte['role'] ?? 'user'; // Défaut : user
 
 ?>
 
@@ -37,8 +38,11 @@ $emailUtilisateur = $utilisateurConnecte['email'] ?? 'Inconnu';
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <span class="nav-link active"><i class="fas fa-user"></i> Connecté en tant que : <strong><?= htmlspecialchars($emailUtilisateur); ?></strong></span>
+                <li class="nav-item">
+                        <span class="nav-link active">
+                            <i class="fas fa-user"></i>
+                            Connecté en tant que : <strong><?= htmlspecialchars($emailUtilisateur); ?></strong> (<?= htmlspecialchars($roleUtilisateur); ?>)
+                        </span>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="deconnexion.php"><i class="fas fa-sign-out-alt"></i> Se déconnecter</a>
@@ -52,6 +56,7 @@ $emailUtilisateur = $utilisateurConnecte['email'] ?? 'Inconnu';
     <div class="container-fluid">
         <div class="row">
             <!-- Barre latérale -->
+            <?php if ($roleUtilisateur === 'admin'): ?>
             <nav class="col-md-3 col-lg-2 d-md-block bg-light sidebar">
                 <div class="position-sticky">
                     <ul class="nav flex-column">
@@ -76,13 +81,14 @@ $emailUtilisateur = $utilisateurConnecte['email'] ?? 'Inconnu';
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="#">
+                            <a class="nav-link" href="journal.php">
                                 <i class="fas fa-book"></i> Journal des connexions
                             </a>
                         </li>
                     </ul>
                 </div>
             </nav>
+            <?php endif; ?>
 
             <!-- Contenu principal -->
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
@@ -122,34 +128,6 @@ $emailUtilisateur = $utilisateurConnecte['email'] ?? 'Inconnu';
                             </div>
                         </div>
                     </div>
-                </div>
-
-                <h3 class="mt-4"><i class="fas fa-list-alt"></i> Dernières actions</h3>
-                <div class="table-responsive">
-                    <table class="table table-striped table-sm">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>Action</th>
-                                <th>Utilisateur</th>
-                                <th>Date</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>1</td>
-                                <td><i class="fas fa-user-plus"></i> Création d'un compte</td>
-                                <td>admin@exemple.com</td>
-                                <td><?= date('Y'); ?>-11-25</td>
-                            </tr>
-                            <tr>
-                                <td>2</td>
-                                <td><i class="fas fa-user-times"></i> Tentative échouée</td>
-                                <td>user@exemple.com</td>
-                                <td><?= date('Y'); ?>-11-24</td>
-                            </tr>
-                        </tbody>
-                    </table>
                 </div>
             </main>
         </div>

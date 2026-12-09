@@ -18,6 +18,7 @@ class Utilisateur
     private int $tentativesEchouees = 0;                // Nombre de tentatives de connexion échouées
     private ?string $dateDernierEchecConnexion = null; // Date et heure du dernier échec de connexion
     private string $statutCompte = 'actif';             // Statut du compte (actif ou désactivé)
+    private string $role = 'user';                     // Rôle de l'utilisateur (admin ou user)
 
     /**
      * Constructeur
@@ -119,13 +120,14 @@ class Utilisateur
 
         // Préparation de la requête d'insertion
         $requete = $baseDeDonnees->prepare(
-            'INSERT INTO utilisateurs (email, password) VALUES (:email, :password)'
+            'INSERT INTO utilisateurs (email, password, role) VALUES (:email, :password, :role)'
         );
 
         // Exécution de la requête avec les données de l'utilisateur
         $requete->execute([
             'email' => $this->email,
-            'password' => $passwordHache
+            'password' => $passwordHache,
+            'role' => $this->role // Par défaut, rôle user
         ]);
     }
 
@@ -150,7 +152,7 @@ class Utilisateur
         // Recherche de l'utilisateur correspondant à l'email fourni
         $requete = $baseDeDonnees->prepare(
             'SELECT identifiant, password, tentatives_echouees,
-                    date_dernier_echec_connexion, statut_compte
+                    date_dernier_echec_connexion, statut_compte, role
              FROM utilisateurs
              WHERE email = :email'
         );
@@ -173,6 +175,7 @@ class Utilisateur
         $this->tentativesEchouees = (int) $donneesUtilisateurEnBase['tentatives_echouees'];
         $this->dateDernierEchecConnexion = $donneesUtilisateurEnBase['date_dernier_echec_connexion'];
         $this->statutCompte = $donneesUtilisateurEnBase['statut_compte'];
+        $this->role = $donneesUtilisateurEnBase['role'];
 
         // Vérifie si le compte est temporairement désactivé
         if ($this->statutCompte === 'desactive')
@@ -372,6 +375,16 @@ class Utilisateur
     public function getEmail(): string
     {
         return $this->email;
+    }
+
+    /**
+     * Getter pour le rôle
+     *
+     * @return string Rôle de l'utilisateur.
+     */
+    public function getRole(): string
+    {
+        return $this->role;
     }
 
     // Le getter du mot de passe a été supprimé : le reste de l'application

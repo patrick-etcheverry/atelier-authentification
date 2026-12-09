@@ -29,7 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
             $_SESSION['authentifie'] = true;
             $_SESSION['utilisateur'] = [
                 'id' => $utilisateur->getIdentifiant(),
-                'email' => $utilisateur->getEmail()
+                'email' => $utilisateur->getEmail(),
+                'role' => $utilisateur->getRole() // Rôle de l'utilisateur
             ];
 
             // Redirection vers la page d'administration après authentification réussie

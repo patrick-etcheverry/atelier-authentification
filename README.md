@@ -1,4 +1,4 @@
-# Atelier Authentification - Version 09
+# Atelier Authentification - Version 10
 
 ## 1. Mise en place
 
@@ -8,41 +8,44 @@ Lorsque l'enseignant a publié cette version, actualisez votre dépôt :
 bash actualiser.sh
 ```
 
-La structure de la table `utilisateurs` est inchangée. Si vous avez
-installé la version précédente, vous pouvez conserver vos comptes de test.
-Si l'enseignant vous demande de réinitialiser la table, exécutez
-`deployer_bd.php` (cette opération supprime les comptes de test).
+Si vous êtes connecté, déconnectez-vous avant de réinitialiser la table.
+
+Exécutez `deployer_bd.php` depuis votre navigateur pour initialiser
+la table `utilisateurs` pour cette version.
+
+Cette opération supprime les comptes de test précédents.
 Utilisez exclusivement une base et des comptes dédiés à l'atelier.
 
 ## 2. Expérimentation
 
-Dans une fenêtre privée, essayez d'accéder directement à `admin.php`
-avant de vous authentifier.
+Créez deux comptes fictifs avec des adresses email différentes.
+Dans phpMyAdmin, attribuez le rôle `admin` à l'un des comptes.
+Conservez le rôle `user` pour l'autre compte.
 
-Connectez-vous avec un compte de test. Observez la page affichée
-et les informations relatives à l'utilisateur. Actualisez la page
-et observez les cookies à l'aide des outils de développement du navigateur.
+Connectez-vous successivement avec les deux comptes en vous déconnectant
+entre chaque essai. Comparez les informations affichées et les fonctionnalités
+proposées par le tableau de bord.
 
-Déconnectez-vous, puis essayez d'accéder à nouveau à `admin.php`.
-Comparez vos observations avant connexion, après connexion et après déconnexion.
+Ouvrez le journal des connexions avec le compte administrateur.
+Notez l'adresse de cette page et comparez son comportement avec celui
+obtenu lorsque vous êtes connecté avec le compte de rôle `user`.
 
 ## 3. Analyse du code
 
 Étudiez notamment :
 
+- Le fichier `bd.sql`.
+- La classe `Utilisateur`.
 - Le script `authentification.php`.
-- La page `admin.php`.
-- Le script `deconnexion.php`.
+- Les pages `admin.php` et `journal.php`.
 
 Identifiez les changements par rapport à la version précédente.
-Quelles informations sont mémorisées dans `$_SESSION` ?
-Quel est le rôle de `session_start()` et de `session_regenerate_id()` ?
-Comment la déconnexion est-elle réalisée ?
+Comment le rôle est-il attribué, mémorisé et utilisé ?
 
 ## 4. Analyse critique
 
-Le mécanisme permet-il de contrôler l'accès à la page d'administration ?
-Tous les utilisateurs connectés doivent-ils disposer des mêmes droits ?
+L'affichage conditionnel d'une fonctionnalité suffit-il à en contrôler l'accès ?
+Quelles améliorations pourriez-vous proposer ?
 
 Justifiez vos réponses à partir de vos tests et de votre analyse du code.
 

@@ -1,22 +1,22 @@
--- Réinitialisation de la table utilisateurs pour la version 09
--- Cette version introduit la gestion des sessions.
+-- Réinitialisation de la table utilisateurs pour la version 10
+-- Cette version introduit la gestion des rôles utilisateurs.
 
 -- Suppression de la table existante si elle existe déjà
 DROP TABLE IF EXISTS utilisateurs;
 
--- Création de la table utilisateurs pour la version 09
+-- Création de la table utilisateurs pour la version 10
 CREATE TABLE utilisateurs (
     identifiant INT AUTO_INCREMENT PRIMARY KEY,            -- Identifiant unique de l'utilisateur
     email VARCHAR(255) NOT NULL UNIQUE,                     -- Adresse email unique de l'utilisateur
     password VARCHAR(255) NOT NULL,                         -- Mot de passe haché avec salage automatique
     tentatives_echouees INT DEFAULT 0 NOT NULL,             -- Nombre de tentatives de connexion échouées
     date_dernier_echec_connexion DATETIME DEFAULT NULL,     -- Date et heure du dernier échec de connexion (UTC)
-    statut_compte ENUM('actif', 'desactive') DEFAULT 'actif' -- Statut du compte
+    statut_compte ENUM('actif', 'desactive') DEFAULT 'actif', -- Statut du compte
+    role ENUM('admin', 'user') DEFAULT 'user'              -- Rôle de l'utilisateur (user par défaut)
 );
 
--- Historique des modifications pour la version 09 :
--- - Mémorisation de l'état de connexion et des informations essentielles en session.
--- - Aucune modification de la structure de la base de données.
+-- Historique des modifications pour la version 10 :
+-- - Ajout du champ role pour distinguer les utilisateurs et les administrateurs.
 
 -- Représentation textuelle des colonnes de la table utilisateurs :
 -- +------------------------------+----------------------------+---------------------------------------------+
@@ -28,4 +28,5 @@ CREATE TABLE utilisateurs (
 -- | tentatives_echouees           | INT                        | Nombre de tentatives de connexion échouées   |
 -- | date_dernier_echec_connexion  | DATETIME                   | Date et heure du dernier échec (UTC)         |
 -- | statut_compte                | ENUM('actif', 'desactive')  | Statut du compte                            |
+-- | role                         | ENUM('admin', 'user')      | Rôle de l'utilisateur (user par défaut)     |
 -- +------------------------------+----------------------------+---------------------------------------------+
