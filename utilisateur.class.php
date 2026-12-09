@@ -7,7 +7,8 @@ require_once 'bd.class.php';
  *
  * Cette classe représente un utilisateur de l'application et fournit des méthodes
  * pour gérer l'inscription et l'authentification. Dans cette version, les mots
- * de passe sont hachés avec `md5()` et salés manuellement pour chaque utilisateur.
+ * de passe sont protégés à l'aide des fonctions `password_hash()` et `password_verify()`,
+ * qui incluent automatiquement le salage et utilisent un algorithme sécurisé.
  */
 class Utilisateur
 {
@@ -36,32 +37,39 @@ class Utilisateur
      * Inscription
      *
      * Enregistre un nouvel utilisateur dans la base de données.
-     * Le mot de passe est haché avec un sel généré au moment de l'inscription.
-     * Le sel et le résultat du hachage sont enregistrés en base.
+     *
+     * - Utilise `password_hash()` pour hacher le mot de passe.
+     * - Cette fonction génère automatiquement un sel unique pour chaque mot de passe,
+     *   ce qui garantit qu'un même mot de passe produira un hachage différent.
+     * - L'algorithme utilisé par défaut est `PASSWORD_BCRYPT`, considéré comme sécurisé.
+     * - Le hachage inclut des métadonnées sur l'algorithme et le sel utilisé, permettant
+     *   de vérifier correctement les mots de passe avec `password_verify()`.
      *
      * @throws PDOException En cas d'erreur lors de l'exécution de la requête.
      */
     public function inscription(): void
     {
-        // Génération d'un sel unique pour cet utilisateur
-        $salt = bin2hex(random_bytes(16)); // 128 bits (16 octets) convertis en chaîne hexadécimale
-
-        // Hachage du mot de passe avec le sel
-        $passwordHache = hash('md5', $salt . $this->password);
+        /* Hachage du mot de passe avec `password_hash`, qui inclut un sel unique automatiquement.
+           Le paramètre `PASSWORD_BCRYPT` spécifie l'utilisation de l'algorithme Bcrypt.
+           - Bcrypt est un algorithme de hachage robuste conçu pour protéger les mots de passe.
+           - Il inclut un mécanisme de salage automatique pour rendre chaque hachage unique, 
+             même pour des mots de passe identiques.
+           - Il peut également être paramétré pour être "lent" à calculer, ce qui complique les attaques 
+             par force brute. */
+        $passwordHache = password_hash($this->password, PASSWORD_BCRYPT);
 
         // Connexion à la base de données
         $baseDeDonnees = BD::getInstancePdo();
 
         // Préparation de la requête d'insertion
         $requete = $baseDeDonnees->prepare(
-            'INSERT INTO utilisateurs (email, password, salt) VALUES (:email, :password, :salt)'
+            'INSERT INTO utilisateurs (email, password) VALUES (:email, :password)'
         );
 
         // Exécution de la requête avec les données de l'utilisateur
         $requete->execute([
             'email' => $this->email,
-            'password' => $passwordHache,
-            'salt' => $salt
+            'password' => $passwordHache
         ]);
     }
 
@@ -69,8 +77,19 @@ class Utilisateur
      * Authentifie un utilisateur.
      *
      * Cette méthode tente de récupérer un utilisateur en base à partir de son email
-     * et compare le mot de passe haché (avec salage) calculé à partir du mot de passe 
-     * saisi dans le formulaire avec celui enregistré en base.
+     * et compare le mot de passe haché stocké en base avec celui fourni dans le formulaire,
+     * en utilisant `password_verify()`.
+     *
+     * Étapes :
+     * 1. L'objet courant (désigné par `$this`) est initialisé avec les données
+     *    saisies dans le formulaire (email et mot de passe). Cela permet de représenter
+     *    un utilisateur temporaire qui cherche à se connecter.
+     * 2. La méthode recherche en base de données un utilisateur correspondant
+     *    à l'email fourni.
+     * 3. Si un utilisateur correspondant est trouvé, la méthode utilise `password_verify()`
+     *    pour comparer le mot de passe fourni avec celui stocké en base.
+     * 4. Si les mots de passe correspondent, l'objet courant est mis à jour avec
+     *    l'identifiant de l'utilisateur en base, et la méthode retourne `true`.
      *
      * @return bool true si l'authentification réussit, false sinon.
      */
@@ -81,7 +100,7 @@ class Utilisateur
 
         // Recherche de l'utilisateur correspondant à l'email fourni
         $requete = $baseDeDonnees->prepare(
-            'SELECT identifiant, password, salt FROM utilisateurs WHERE email = :email'
+            'SELECT identifiant, password FROM utilisateurs WHERE email = :email'
         );
 
         // Exécution de la requête avec l'email de l'utilisateur
@@ -90,26 +109,23 @@ class Utilisateur
         /* Récupération des informations de l'utilisateur en base de données
            On récupère ici un tableau associatif contenant les champs et valeurs de la BD : 
            $donneesUtilisateurEnBase['identifiant'] : l'identifiant unique de l'utilisateur
-           $donneesUtilisateurEnBase['password'] : le mot de passe haché stocké en base
-           $donneesUtilisateurEnBase['salt'] : le sel unique stocké en base */
+           $donneesUtilisateurEnBase['password'] : le mot de passe haché stocké en base */
         $donneesUtilisateurEnBase = $requete->fetch(PDO::FETCH_ASSOC);
 
         // Vérifie si l'utilisateur en base existe
         if ($donneesUtilisateurEnBase)
         {
-            // Récupération du sel qui avait été attribué à l'inscription de cet utilisateur 
-            $salt = $donneesUtilisateurEnBase['salt'];
-
-            // hachage et salage du mot de passe fourni dans le formulaire
-            $passwordHache = hash('md5', $salt . $this->getPassword());
-
-            // Comparaison du mot de passe saisi, haché et salé avec celui enregistré en base
-            if ($passwordHache === $donneesUtilisateurEnBase['password'])
+            // Vérification du mot de passe avec `password_verify()`
+            if (password_verify($this->password, $donneesUtilisateurEnBase['password']))
             {
                 // Synchronise l'identifiant récupéré de la base de données avec l'objet courant.
                 // Cette synchronisation permettra d'utiliser l'identifiant dans d'autres fonctionnalités
                 // (comme la mémorisation de l'utilisateur connecté en session ou la gestion des droits).
                 $this->identifiant = $donneesUtilisateurEnBase['identifiant'];
+
+                // Réinitialisation du mot de passe pour éviter de conserver des données sensibles
+                $this->password = '';
+
                 return true; // Authentification réussie
             }
         }
@@ -137,13 +153,12 @@ class Utilisateur
         return $this->email;
     }
 
-    /**
-     * Getter pour le mot de passe
-     *
-     * @return string Mot de passe de l'utilisateur.
-     */
-    public function getPassword(): string
-    {
-        return $this->password;
-    }
+    // Le getter du mot de passe a été supprimé : le reste de l'application
+    // n'a pas besoin de récupérer le mot de passe en clair.
+    // Lors de l'inscription, password_hash() produit l'empreinte à stocker.
+    // Lors de la connexion, password_verify() compare le mot de passe saisi
+    // à cette empreinte. Le serveur reçoit donc bien le mot de passe en clair
+    // pendant le traitement, mais ne le conserve pas en clair dans la base.
+    // La suppression du getter limite les accès accidentels à cet attribut.
+
 }

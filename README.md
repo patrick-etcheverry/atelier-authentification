@@ -1,4 +1,4 @@
-# Atelier Authentification - Version 03
+# Atelier Authentification - Version 04
 
 ## 1. Mise en place
 
@@ -14,7 +14,7 @@ Réexécutez `deployer_bd.php` depuis votre navigateur pour réinitialiser la ta
 
 Recréez vos deux comptes fictifs avec le même mot de passe : `secret`.
 
-Testez leur authentification.
+Testez leur authentification avec un mot de passe correct puis incorrect.
 
 ## 3. Observation des données
 
@@ -24,12 +24,18 @@ Dans phpMyAdmin, observez la structure de la table `utilisateurs` et comparez le
 
 Étudiez les méthodes `inscription()` et `authentification()` de la classe `Utilisateur` ainsi que le fichier `bd.sql`.
 
-Recherchez le rôle des fonctions `random_bytes()` et `bin2hex()`.
+Identifiez les changements par rapport à la version précédente.
 
-Exécutez à nouveau `afficher_mdp.php` depuis votre navigateur et expliquez les résultats obtenus.
+Étudiez le rôle, les paramètres et les valeurs de retour des fonctions `password_hash()` et `password_verify()`.
+
+Au signal de l'enseignant :
+
+- exécutez `generer_hash.php` depuis votre navigateur et actualisez plusieurs fois la page ;
+- examinez les résultats obtenus ;
+- expérimentez différents facteurs de coût à l'aide du script `generer_hash_avec_cout.php`.
 
 ## 5. Bilan
 
-Expliquez les améliorations apportées par cette version et identifiez ses limites.
+Expliquez les améliorations apportées par cette version.
 
-Justifiez vos observations à partir de vos tests et du code.
+Notre système d'authentification est-il désormais suffisamment sécurisé ? Identifiez les limites qui subsistent.
