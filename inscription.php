@@ -12,7 +12,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
     try
     {
         // Création d'une instance de la classe Utilisateur avec les données du formulaire
-        // L'objet `Utilisateur` représente un utilisateur tenté de s'inscrire.
         $utilisateur = new Utilisateur($email, $password);
 
         // Tentative d'inscription
@@ -24,20 +23,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
     }
     catch (Exception $e)
     {
-        // Gestion des erreurs spécifiques levées par la méthode `inscription`
-        if ($e->getMessage() === "compte_existant")
+        // Gestion des erreurs en fonction du message de l'exception
+        switch ($e->getMessage())
         {
-            // L'email est déjà utilisé par un autre compte
-            echo '<h1>Erreur : Compte existant</h1>';
-            echo '<p>Ce compte existe déjà. Si vous avez oublié votre mot de passe, veuillez le réinitialiser.</p>';
-            echo '<a href="#">Ré-initialiser le mot de passe</a><br>';
-            echo '<a href="inscription.html">Retour au formulaire d\'inscription</a>';
-        }
-        else
-        {
-            // Gestion des autres erreurs
-            echo "<h1>Erreur lors de l'inscription</h1>";
-            echo "<p>Message technique : {$e->getMessage()}</p>";
+            case "compte_existant":
+                // L'email est déjà utilisé par un autre compte
+                echo '<h1>Erreur : Compte existant</h1>';
+                echo '<p>Ce compte existe déjà. Si vous avez oublié votre mot de passe, veuillez le réinitialiser.</p>';
+                echo '<a href="#">Réinitialiser le mot de passe</a><br>';
+                echo '<a href="inscription.html">Retour au formulaire d\'inscription</a>';
+                break;
+
+            case "mdp_faible":
+                // Le mot de passe ne respecte pas les critères de robustesse
+                echo '<h1>Erreur : Mot de passe invalide</h1>';
+                echo '<p>Le mot de passe doit contenir au moins 8 caractères, une lettre majuscule, une lettre minuscule, un chiffre et un caractère spécial parmi @$!%*?&amp;.</p>';
+                echo '<p>Seuls les lettres non accentuées, les chiffres et ces caractères spéciaux sont autorisés.</p>';
+                echo '<a href="inscription.html">Retour au formulaire d\'inscription</a>';
+                break;
+
+            default:
+                // Journalisation de l'erreur technique côté serveur
+                error_log($e->getMessage());
+
+                // Affichage d'un message générique à l'utilisateur
+                echo '<h1>Erreur lors de l\'inscription</h1>';
+                echo '<p>Une erreur inattendue est survenue.</p>';
+                echo '<a href="inscription.html">Retour au formulaire d\'inscription</a>';
+                break;
         }
     }
 }

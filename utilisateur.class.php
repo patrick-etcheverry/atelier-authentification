@@ -6,8 +6,8 @@ require_once 'bd.class.php';
  * Classe Utilisateur
  *
  * Cette classe représente un utilisateur de l'application et fournit des méthodes
- * pour gérer l'inscription et l'authentification. Dans cette version, la vérification
- * de l'unicité de l'utilisateur est introduite à l'inscription.
+ * pour gérer l'inscription et l'authentification. Dans cette version, un contrôle
+ * de la robustesse du mot de passe est introduit à l'inscription.
  */
 class Utilisateur
 {
@@ -22,7 +22,7 @@ class Utilisateur
      * car on construit l'utilisateur au moment de l'authentification (qu'elle
      * soit réussie ou non) et à ce stade on ne dispose que de ces deux
      * informations.
-     * 
+     *
      * @param string $email Adresse email de l'utilisateur
      * @param string $password Mot de passe de l'utilisateur
      */
@@ -36,7 +36,7 @@ class Utilisateur
      * Vérifie si un email existe déjà en base.
      *
      * Cette méthode est utilisée pour vérifier l'unicité d'un utilisateur lors de l'inscription.
-     * 
+     *
      * @return bool true si l'email existe, false sinon.
      */
     private function emailExiste(): bool
@@ -57,24 +57,57 @@ class Utilisateur
     }
 
     /**
+     * Vérifie si un mot de passe respecte les critères de robustesse.
+     *
+     * Le mot de passe doit contenir :
+     * - Au moins 8 caractères.
+     * - Au moins une lettre majuscule (A-Z).
+     * - Au moins une lettre minuscule (a-z).
+     * - Au moins un chiffre (0-9).
+     * - Au moins un caractère spécial parmi @$!%*?&.
+     *
+     * Seuls les lettres non accentuées, les chiffres et les caractères
+     * spéciaux mentionnés ci-dessus sont autorisés.
+     *
+     * @param string $password Mot de passe à vérifier.
+     * @return bool true si le mot de passe respecte les critères, false sinon.
+     */
+    public function estRobuste(string $password): bool
+    {
+        // Expression régulière définissant les critères de robustesse
+        $regex = '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/D';
+
+        // La fonction preg_match() retourne 1 si le mot de passe
+        // correspond à l'expression régulière
+        return preg_match($regex, $password) === 1;
+    }
+
+    /**
      * Inscription
      *
      * Enregistre un nouvel utilisateur dans la base de données.
+     * - Vérifie la robustesse du mot de passe avec la méthode `estRobuste`.
      * - Vérifie que l'email est unique avec la méthode `emailExiste`.
      * - Le mot de passe est haché avec `password_hash` avant insertion.
-     * 
-     * @throws Exception Si l'email existe déjà en base.
+     *
+     * @throws Exception Si le mot de passe est invalide ou si l'email existe déjà en base.
      * @throws PDOException En cas d'erreur lors de l'exécution de la requête.
      */
     public function inscription(): void
     {
+        // Vérifie si le mot de passe est suffisamment robuste
+        if (!$this->estRobuste($this->password))
+        {
+            throw new Exception("mdp_faible");
+        }
+
         // Vérifie si l'email existe déjà
         if ($this->emailExiste())
         {
             throw new Exception("compte_existant");
         }
 
-        // Hachage du mot de passe avec `password_hash`, qui inclut un sel unique automatiquement
+        // Hachage du mot de passe avec password_hash(), qui génère automatiquement un sel aléatoire
         $passwordHache = password_hash($this->password, PASSWORD_BCRYPT);
 
         // Connexion à la base de données
@@ -96,7 +129,7 @@ class Utilisateur
      * Authentifie un utilisateur.
      *
      * Cette méthode tente de récupérer un utilisateur en base à partir de son email
-     * et compare le mot de passe fourni (haché avec `password_verify()`) à celui enregistré en base.
+     * et vérifie le mot de passe fourni à l'aide de password_verify().
      *
      * @return bool true si l'authentification réussit, false sinon.
      */
@@ -114,7 +147,7 @@ class Utilisateur
         $requete->execute(['email' => $this->getEmail()]);
 
         /* Récupération des informations de l'utilisateur en base de données
-           On récupère ici un tableau associatif contenant les champs et valeurs de la BD : 
+           On récupère ici un tableau associatif contenant les champs et valeurs de la BD :
            $donneesUtilisateurEnBase['identifiant'] : l'identifiant unique de l'utilisateur
            $donneesUtilisateurEnBase['password'] : le mot de passe haché et stocké en base */
         $donneesUtilisateurEnBase = $requete->fetch(PDO::FETCH_ASSOC);
@@ -130,7 +163,7 @@ class Utilisateur
                 // (comme la mémorisation de l'utilisateur connecté en session ou la gestion des droits).
                 $this->identifiant = $donneesUtilisateurEnBase['identifiant'];
 
-                // Dans l'objet réprésentant l'utilisateur connecté, on réinitialise l'attribut contenant
+                // Dans l'objet représentant l'utilisateur connecté, on réinitialise l'attribut contenant
                 // le mot de passe en clair afin de ne pas conserver de données sensibles
                 $this->password = '';
 
@@ -169,5 +202,4 @@ class Utilisateur
     // à cette empreinte. Le serveur reçoit donc bien le mot de passe en clair
     // pendant le traitement, mais ne le conserve pas en clair dans la base.
     // La suppression du getter limite les accès accidentels à cet attribut.
-
 }

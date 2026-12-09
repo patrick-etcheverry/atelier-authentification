@@ -1,27 +1,62 @@
-# Atelier Authentification - Version 05
+# Atelier Authentification - Version 06
 
 ## 1. Mise en place
 
-Lorsque l’enseignant a publié cette version, actualisez votre dépôt :
+Lorsque l'enseignant a publié cette version, actualisez votre dépôt :
 
 ```bash
 bash actualiser.sh
 ```
 
-Exécutez `deployer_bd.php` depuis votre navigateur pour initialiser la table `utilisateurs` pour cette version. Cette opération supprime les comptes de test précédents. Utilisez exclusivement une base et des comptes dédiés à l’atelier.
+Exécutez `deployer_bd.php` depuis votre navigateur pour initialiser
+la table `utilisateurs` pour cette version.
 
-## 2. Unicité des adresses email
+Cette opération supprime les comptes de test précédents.
+Utilisez exclusivement une base et des comptes dédiés à l'atelier.
 
-Étudiez les traitements réalisés lors de l’inscription.
+## 2. Expérimentation
 
-## 3. Travail à réaliser
+Essayez de créer un compte avec chacun des mots de passe fictifs suivants :
 
-Créez un compte de test puis essayez de créer un second compte avec la même adresse email. Observez les messages et le contenu de la table.
+- `Abc!1`
+- `Abcdefgh!`
+- `Abcd1234`
+- `abcd1234!`
+- `ABCD1234!`
+- `Abcd1234#`
+- `Abcd1234!`
 
-## 4. Analyse du code
+Utilisez une adresse email qui n'est pas encore enregistrée afin que
+le contrôle d'unicité ne perturbe pas vos expérimentations.
 
-Étudiez notamment : `emailExiste()`, `inscription()`, `inscription.php` et la contrainte SQL `UNIQUE`.
+Pour chaque tentative, notez le résultat obtenu.
 
-Identifiez les changements par rapport à la version précédente et expliquez leur rôle.
+Déduisez de vos observations les critères de robustesse imposés
+par cette version de l'application.
 
-Quelles limites identifiez-vous dans cette version ? Justifiez vos observations à partir de vos tests et du code, puis proposez des améliorations. Préparez votre réponse avant la mise en commun.
+## 3. Analyse du code
+
+Étudiez notamment :
+
+- Le formulaire `inscription.html`.
+- Le script `inscription.php`.
+- La méthode `estRobuste()` de la classe `Utilisateur`.
+- La méthode `inscription()` de la classe `Utilisateur`.
+
+Identifiez les changements par rapport à la version précédente
+et expliquez leur rôle.
+
+Où les contrôles de robustesse du mot de passe sont-ils réalisés ?
+Comment les erreurs sont-elles signalées à l'utilisateur ?
+
+## 4. Analyse critique
+
+Le contrôle de robustesse réalisé par le navigateur suffit-il
+à empêcher l'inscription avec un mot de passe non conforme ?
+
+Justifiez votre réponse à partir de vos tests et de votre analyse du code.
+
+Quelles autres limites identifiez-vous dans cette version ?
+Quelles améliorations pourriez-vous proposer ?
+
+Préparez vos réponses avant la mise en commun.

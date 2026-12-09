@@ -15,6 +15,7 @@
 
         <!-- Formulaire d'inscription -->
         <form action="inscription.php" method="POST" class="mx-auto" style="max-width: 400px;">
+
             <!-- Champ pour l'email -->
             <div class="mb-3">
                 <label for="email" class="form-label">Email :</label>
@@ -24,8 +25,41 @@
             <!-- Champ pour le mot de passe -->
             <div class="mb-3">
                 <label for="password" class="form-label">Mot de passe :</label>
-                <input type="password" name="password" id="password" class="form-control" required>
+                <input type="password" name="password" id="password" class="form-control"
+                    pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&amp;])[A-Za-z\d@$!%*?&amp;]{8,}$"
+                    required
+                    title="Le mot de passe doit contenir au moins 8 caractères, une lettre majuscule, une lettre minuscule, un chiffre et un caractère spécial parmi @$!%*?&amp;. Seuls ces caractères, les lettres non accentuées et les chiffres sont autorisés.">
             </div>
+
+            <!--
+                Au niveau du navigateur, la robustesse du mot de passe est contrôlée
+                par une expression régulière définie dans l'attribut "pattern".
+
+                Le mot de passe doit respecter les critères suivants :
+                - Au moins 8 caractères.
+                - Au moins une lettre majuscule (A-Z).
+                - Au moins une lettre minuscule (a-z).
+                - Au moins un chiffre (0-9).
+                - Au moins un caractère spécial parmi @$!%*?&.
+
+                Seuls les lettres non accentuées, les chiffres et les caractères
+                spéciaux mentionnés ci-dessus sont autorisés.
+
+                Détail des éléments composant l'expression régulière :
+
+                ^                     : Début de la chaîne.
+                (?=.*[a-z])           : Présence d'au moins une lettre minuscule.
+                (?=.*[A-Z])           : Présence d'au moins une lettre majuscule.
+                (?=.*\d)              : Présence d'au moins un chiffre.
+                (?=.*[@$!%*?&])       : Présence d'au moins un caractère spécial autorisé.
+                [A-Za-z\d@$!%*?&]{8,} : Caractères autorisés et longueur minimale de 8 caractères.
+                $                     : Fin de la chaîne.
+
+                Si le mot de passe ne respecte pas cette expression régulière,
+                le navigateur empêche la soumission du formulaire.
+
+                L'attribut "title" fournit une description des contraintes à respecter.
+            -->
 
             <!-- Bouton pour soumettre le formulaire -->
             <div class="d-grid">
