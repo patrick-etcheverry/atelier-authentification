@@ -1,4 +1,4 @@
-# Atelier Authentification - Version 11
+# Atelier Authentification - Version 12
 
 ## 1. Mise en place
 
@@ -8,36 +8,48 @@ Lorsque l'enseignant a publié cette version, actualisez votre dépôt :
 bash actualiser.sh
 ```
 
-La structure de la table `utilisateurs` est inchangée. Si vous avez
-installé la version précédente, vous pouvez conserver vos comptes de test.
-Si l'enseignant vous demande de réinitialiser la table, exécutez
-`deployer_bd.php` (cette opération supprime les comptes de test).
+Si vous êtes connecté, déconnectez-vous avant de réinitialiser la table.
+
+Exécutez `deployer_bd.php` depuis votre navigateur pour initialiser
+la table `utilisateurs` pour cette version.
+
+Cette opération supprime les comptes de test précédents.
 Utilisez exclusivement une base et des comptes dédiés à l'atelier.
 
 ## 2. Expérimentation
 
-Déconnectez-vous. Reprenez les deux comptes de test de la version précédente
-(ou recréez-les et attribuez le rôle `admin` à l'un d'eux si la table a été réinitialisée).
+Créez un compte fictif. Demandez la réinitialisation de son mot de passe.
+Dans cet atelier uniquement, l'envoi d'email est simulé : le lien est affiché
+à l'écran. N'utilisez que des comptes de test qui vous appartiennent.
 
-Essayez d'accéder directement à `journal.php` sans être connecté,
-puis avec le compte de rôle `user`, puis avec le compte de rôle `admin`.
-Déconnectez-vous entre les essais.
+Observez le lien généré et les champs correspondants en base avec phpMyAdmin.
+Utilisez le lien pour choisir un nouveau mot de passe. Testez d'abord
+un mot de passe non conforme, puis un mot de passe conforme.
 
-Comparez les résultats avec ceux de la version précédente.
+Essayez de vous connecter avec l'ancien mot de passe, puis avec le nouveau.
+Déconnectez-vous et tentez de réutiliser le même lien de réinitialisation.
+Observez les valeurs des champs en base à la fin de l'expérimentation.
 
 ## 3. Analyse du code
 
-Étudiez notamment `admin.php`, `journal.php` et les informations de session
-utilisées dans ces pages.
+Étudiez notamment :
 
-Identifiez les changements par rapport à la version précédente et
-expliquez leur rôle.
+- Le fichier `bd.sql`.
+- Le script `mot_de_passe_oublie.php`.
+- Le script `reinitialisation_mot_de_passe.php`.
+- Le script `traiter_reinitialisation.php`.
+- Les méthodes `genererTokenReinitialisation()` et `estRobuste()` de la classe `Utilisateur`.
+
+Identifiez les changements par rapport à la version précédente.
+Comment le lien est-il généré et comment sa validité est-elle vérifiée ?
+Comparez la valeur du token dans le lien et celle enregistrée en base.
+Que se passe-t-il après une réinitialisation réussie ?
 
 ## 4. Analyse critique
 
-Quelle différence faites-vous entre l'authentification et le contrôle
-des autorisations ?
-Que faudrait-il prévoir pour protéger d'autres fonctionnalités réservées ?
+Quelles précautions faudrait-il prendre dans une application réelle pour
+transmettre le lien de réinitialisation et contrôler son utilisation ?
+Quelles autres limites identifiez-vous ?
 
 Justifiez vos réponses à partir de vos tests et de votre analyse du code.
 

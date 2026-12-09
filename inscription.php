@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
                 // L'email est déjà utilisé par un autre compte
                 echo '<h1>Erreur : Compte existant</h1>';
                 echo '<p>Ce compte existe déjà. Si vous avez oublié votre mot de passe, veuillez le réinitialiser.</p>';
-                echo '<a href="#">Réinitialiser le mot de passe</a><br>';
+                echo '<a href="mot_de_passe_oublie.html">Réinitialiser le mot de passe</a><br>';
                 echo '<a href="inscription.html">Retour au formulaire d\'inscription</a>';
                 break;
 

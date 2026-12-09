@@ -358,6 +358,62 @@ class Utilisateur
     }
 
     /**
+     * Génère et enregistre un token pour la réinitialisation de mot de passe.
+     *
+     * Le token est une chaîne aléatoire et unique, accompagnée d'une date d'expiration.
+     *
+     * 1. Le token est généré à l'aide de `random_bytes` pour garantir un niveau élevé d'aléa et de sécurité.
+     * 2. Une date d'expiration est associée au token pour limiter son utilisation dans le temps.
+     *
+     * Note importante : le token doit être transmis de manière sécurisée (via HTTPS)
+     * et utilisé uniquement pour valider une opération de réinitialisation de mot de passe.
+     *
+     * @return string Le token généré.
+     * @throws Exception Si l'utilisateur n'existe pas en base.
+     */
+    public function genererTokenReinitialisation(): string
+    {
+        // Connexion à la base de données
+        $baseDeDonnees = BD::getInstancePdo();
+
+        // Vérification de l'existence de l'utilisateur
+        $requete = $baseDeDonnees->prepare('SELECT identifiant FROM utilisateurs WHERE email = :email');
+        $requete->execute(['email' => $this->email]);
+        $utilisateur = $requete->fetch(PDO::FETCH_ASSOC);
+
+        if (!$utilisateur)
+        {
+            throw new Exception("Utilisateur introuvable");
+        }
+
+        // random_bytes() génère 32 octets aléatoires difficiles à deviner.
+        // bin2hex() les transforme en 64 caractères utilisables dans une URL.
+        $token = bin2hex(random_bytes(32));
+
+        // Comme pour les mots de passe, on évite de stocker le secret en clair.
+        // Ici SHA-256 suffit : le token est aléatoire, contrairement à un mot
+        // de passe choisi par un utilisateur. On ne stocke que son empreinte.
+        $tokenHache = hash('sha256', $token);
+
+        // Le token sera valide pendant 1 heure à partir de sa génération :
+        $dateExpiration = gmdate('Y-m-d H:i:s', time() + 3600); // UTC
+
+        // Mémorisation de l'empreinte et de la date d'expiration en BD
+        $requete = $baseDeDonnees->prepare(
+            'UPDATE utilisateurs SET token_reinitialisation = :token, expiration_token = :expiration
+             WHERE email = :email'
+        );
+        $requete->execute([
+            'token' => $tokenHache,
+            'expiration' => $dateExpiration,
+            'email' => $this->email,
+        ]);
+
+        // Le token original est transmis dans le lien, pas son empreinte.
+        return $token;
+    }
+
+    /**
      * Getter pour l'identifiant
      *
      * @return ?int Identifiant de l'utilisateur ou null s'il n'est pas défini.
